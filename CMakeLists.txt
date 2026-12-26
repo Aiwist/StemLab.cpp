@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(stems_cpp VERSION 0.1.6 LANGUAGES C CXX)
+project(stemlab_cpp VERSION 0.1.6 LANGUAGES C CXX)
 
 include(CTest)
 
@@ -164,8 +164,16 @@ target_link_libraries(stems_shared PRIVATE stems)
 if(STEMS_BUILD_TOOLS)
     add_executable(stems-vr-parity tools/stems-vr-parity.cpp)
     target_link_libraries(stems-vr-parity PRIVATE stems)
-    add_executable(stems-split tools/stems-split.cpp)
-    target_link_libraries(stems-split PRIVATE stems)
+    # Keep the existing command and its numeric version for current hosts.
+    foreach(cli IN ITEMS stemlab stems-split)
+        add_executable(${cli} tools/stems-split.cpp)
+        target_link_libraries(${cli} PRIVATE stems)
+        target_compile_definitions(${cli} PRIVATE STEMLAB_CLI_NAME="${cli}")
+        if(MINGW)
+            target_link_options(${cli} PRIVATE -municode)
+        endif()
+    endforeach()
+    target_compile_definitions(stemlab PRIVATE STEMLAB_BRANDED_CLI)
 
     # Pure C on purpose: proves the public header is C-clean and links through the ABI only.
     add_executable(stems-libtest tools/stems-libtest.c)
@@ -227,6 +235,9 @@ if(STEMS_BUILD_TOOLS)
 
     find_package(Python3 COMPONENTS Interpreter QUIET)
     if(BUILD_TESTING AND Python3_Interpreter_FOUND)
+        add_test(NAME stemlab-cli-unicode
+                 COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/cli_unicode_test.py"
+                         "$<TARGET_FILE:stemlab>")
         add_test(NAME stems-server-runtime-contract-test
                  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/runtime_contract_test.py"
                          "$<TARGET_FILE:stems-server>" "${PROJECT_VERSION}" "stems")

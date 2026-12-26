@@ -3,6 +3,8 @@
 // wav.h — minimal 16-bit PCM WAV writer.
 #pragma once
 
+#include "ggml.h"
+
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -76,7 +78,8 @@ inline void write_wav_planar_strided(const std::string& path, const float* data,
 
     const uint32_t data_bytes = (uint32_t)inter.size() * sizeof(int16_t);
     const uint32_t byte_rate  = sample_rate * n_ch * 2;
-    FILE* f = fopen(path.c_str(), "wb");
+    FILE* f = ggml_fopen(path.c_str(), "wb");
+    if (!f) throw std::runtime_error("cannot write " + path);
     auto u32 = [&](uint32_t v){ fwrite(&v, 4, 1, f); };
     auto u16 = [&](uint16_t v){ fwrite(&v, 2, 1, f); };
     fwrite("RIFF", 1, 4, f); u32(36 + data_bytes); fwrite("WAVE", 1, 4, f);
@@ -218,7 +221,7 @@ inline std::vector<float> parse_wav_planar(const std::string& bytes, int& n_samp
 
 inline std::vector<float> read_wav_planar(const std::string& path, int& n_samples,
                                           int& n_ch, int& sample_rate) {
-    wav_detail::FileHandle fh{fopen(path.c_str(), "rb")};
+    wav_detail::FileHandle fh{ggml_fopen(path.c_str(), "rb")};
     if (!fh.f) throw std::runtime_error("cannot open " + path);
     std::string bytes;
     char buf[1 << 16];

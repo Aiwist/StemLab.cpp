@@ -14,33 +14,35 @@
 #include <chrono>
 #include <cstdio>
 #include <cstring>
+#include <filesystem>
 #include <string>
-#include <sys/stat.h>
-#ifdef _WIN32
-#include <direct.h>
-#endif
+#include <vector>
 
 namespace {
 
 void usage() {
     fprintf(stderr,
-        "usage: stems-split --model M.gguf --input IN.wav [--out DIR]\n"
+        "usage: " STEMLAB_CLI_NAME " --model M.gguf --input IN.wav [--out DIR]\n"
         "                   [--two-stems SOURCE] [--stems a,b,...] [--shifts N] [--overlap F]\n"
         "                   [--seed N] [--float32] [--device cpu|gpu] [--threads N]\n"
-        "       stems-split --version\n");
-}
-
-void make_dir(const std::string& d) {
-#ifdef _WIN32
-    _mkdir(d.c_str());
-#else
-    mkdir(d.c_str(), 0755);
-#endif
+        "       " STEMLAB_CLI_NAME " --version\n");
 }
 
 } // namespace
 
+#ifdef _WIN32
+int wmain(int argc, wchar_t** wide) {
+    // The Windows narrow argv uses the system code page. GGML expects UTF-8.
+    std::vector<std::string> args;
+    std::vector<const char*> argv;
+    args.reserve(argc);
+    for (int i = 0; i < argc; ++i) {
+        args.push_back(std::filesystem::path(wide[i]).u8string());
+        argv.push_back(args.back().c_str());
+    }
+#else
 int main(int argc, char** argv) {
+#endif
     std::string model, input, out = "stems", two, only, device;
     st::SeparateOptions opt;
     bool f32 = false;
@@ -62,7 +64,14 @@ int main(int argc, char** argv) {
         else if (!strcmp(a, "--float32")) f32 = true;
         else if (!strcmp(a, "--device")) device = next();
         else if (!strcmp(a, "--threads")) threads = std::stoi(next());
-        else if (!strcmp(a, "--version")) { puts(STEMS_VERSION_STRING); return 0; }
+        else if (!strcmp(a, "--version")) {
+#ifdef STEMLAB_BRANDED_CLI
+            puts("StemLab.cpp (stems.cpp " STEMS_VERSION_STRING " base)");
+#else
+            puts(STEMS_VERSION_STRING);
+#endif
+            return 0;
+        }
         else if (!strcmp(a, "-h") || !strcmp(a, "--help")) { usage(); return 0; }
         else { fprintf(stderr, "unknown argument %s\n", a); usage(); return 2; }
     }
@@ -96,7 +105,7 @@ int main(int argc, char** argv) {
         const double secs = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
         fprintf(stderr, "[stems] separated in %.2f s (%.1fx realtime)\n", secs, (double)len / R / secs);
 
-        make_dir(out);
+        std::filesystem::create_directories(std::filesystem::u8path(out));
         const size_t per = (size_t)C * len;
         auto emit = [&](const std::string& name, std::vector<float> data) {
             if (!f32) st::rescale_if_clipping(data.data(), data.size());

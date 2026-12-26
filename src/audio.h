@@ -1,6 +1,8 @@
 // audio.h — getting arbitrary WAV input into the model's format, and stems back out.
 #pragma once
 
+#include "ggml.h"
+
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -105,7 +107,7 @@ inline void rescale_if_clipping(float* planar, size_t n) {
 }
 
 inline void write_file(const std::string& path, const std::string& bytes) {
-    FILE* f = fopen(path.c_str(), "wb");
+    FILE* f = ggml_fopen(path.c_str(), "wb");
     if (!f) throw std::runtime_error("cannot write " + path);
     const size_t w = fwrite(bytes.data(), 1, bytes.size(), f);
     fclose(f);

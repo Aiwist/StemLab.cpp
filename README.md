@@ -1,13 +1,49 @@
-# stems.cpp
+# StemLab.cpp
 
-Stem separation for the gary ecosystem in C++ on [ggml](https://github.com/betweentwomidnights/ggml):
+Локальное разделение аудио на C++ для REAPER и других аудиоприложений.
+Движок работает с WAV и совместимыми моделями GGUF. Для обработки не нужны Python
+и подключение к интернету. Веса моделей загружаются отдельно.
+
+**StemLab.cpp** is an independent Aiwist project based on
+[stems.cpp v0.1.6](https://github.com/betweentwomidnights/stems.cpp/tree/0a003317cec3a333a45f3c6670c4437c22db605f).
+The `stemlab` and `stems-split` commands share the same implementation. On Windows,
+both accept Unicode model, input and output paths. The original C ABI is preserved.
+
+## Быстрый старт в Windows
+
+Понадобятся Git, CMake, Visual Studio 2022 с инструментами C++ и Vulkan SDK.
+В PowerShell выполните команды из папки, куда хотите скачать проект.
+
+```powershell
+git clone --recurse-submodules https://github.com/Aiwist/StemLab.cpp.git
+cd StemLab.cpp
+.\build.cmd vulkan
+.\models.cmd htdemucs
+```
+
+Для примера положите файл `Микс.wav` в папку проекта. Укажите свой путь к аудио,
+если оно лежит в другом месте.
+
+```powershell
+.\build-vulkan\bin\Release\stemlab.exe --device gpu --model .\models\htdemucs-42M-v1.0-F32.gguf --input ".\Микс.wav" --out ".\Мои стемы"
+```
+
+В папке «Мои стемы» появятся `drums.wav`, `bass.wav`, `vocals.wav` и `other.wav`.
+Для работы на процессоре используйте `.\build.cmd cpu`, путь `.\build\bin\Release\stemlab.exe`
+и параметр `--device cpu`.
+
+Для вызова из существующих программ доступен `stems-split.exe`. Его параметр
+`--version` сохраняет числовой формат. Поддержка конкретной модели с Hugging Face
+зависит от архитектуры и формата весов. Список моделей и условия их использования
+собраны в [каталоге](docs/DISTRIBUTION.md).
+
+## Models and upstream validation
+
+Stem separation in C++ on [ggml](https://github.com/betweentwomidnights/ggml):
 Meta's **HTDemucs v4** for 4 and 6 stems, and the **RoFormer** family (Mel-Band and Band-Split)
 that UVR uses for vocals and instrumentals. **UVR DeNoise-Lite and DeNoise** use the VR 5.1
 family for noise removal. No PyTorch, no Python at inference time.
-A sibling of [sa3.cpp](https://github.com/betweentwomidnights/sa3.cpp) and
-[audiocraft.cpp](https://github.com/betweentwomidnights/audiocraft.cpp): same ggml fork, same pin,
-same build scripts, same service shape. It exists because gary4juce's Carey extract tab says
-"if you have a stem separator it may work better". This is that separator.
+The following reference measurements come from the upstream stems.cpp project.
 
 The published HTDemucs and RoFormer models match their PyTorch references **sample for sample**. For HTDemucs that means
 `demucs --shifts 0` on a 20 s song, through the whole split/overlap/trim path, at 71–126 dB SNR
@@ -67,8 +103,8 @@ See [docs/PARITY.md](docs/PARITY.md) for the numbers and how to reproduce them.
 ## Build
 
 ```bash
-git clone --recurse-submodules https://github.com/betweentwomidnights/stems.cpp.git
-cd stems.cpp
+git clone --recurse-submodules https://github.com/Aiwist/StemLab.cpp.git
+cd StemLab.cpp
 ./build.sh cpu          # or: cuda | vulkan | metal | all   (windows: build.cmd cuda)
 ./models.sh             # htdemucs (F32); ./models.sh all, or name models; --encoding f16
 ```
@@ -94,21 +130,20 @@ tests on Linux, macOS and Windows (MSVC), and a compile-only CUDA build. sa3.cpp
 audiocraft.cpp carry the same script, so a ggml submodule bump is built and tested here before it
 merges, and the shared ggml fork can call the workflow with an unmerged revision (`ggml-ref`).
 
-Prebuilt Windows runtimes (core, CUDA, Vulkan, standalone) are attached to each
-[GitHub release](https://github.com/betweentwomidnights/stems.cpp/releases);
-[docs/RUNTIME_RELEASE.md](docs/RUNTIME_RELEASE.md) covers the packages and how they are built.
+Build StemLab.cpp from source for the Unicode fixes. The original
+[stems.cpp releases](https://github.com/betweentwomidnights/stems.cpp/releases) are maintained separately.
 
 ## Run
 
 ```bash
-stems-split -m models/htdemucs-42M-v1.0-F32.gguf -i song.wav -o stems/                     # 4 stems
-stems-split -m models/htdemucs-42M-v1.0-F32.gguf -i loop.wav -o stems/ --two-stems drums   # drums + no_drums
-stems-split -m models/htdemucs_6s-27M-v1.0-F32.gguf -i song.wav -o stems/ --stems guitar,piano
-stems-split -m models/mel_band_roformer_kim-0.2B-v1.0-F32.gguf -i song.wav -o stems/       # vocals + instrumental
-stems-split -m models/uvr_denoise_lite-4M-v1.0-F32.gguf -i recording.wav -o clean/ --stems denoised
-stems-split -m models/uvr_denoise-32M-v1.0-F32.gguf -i recording.wav -o clean/ --stems denoised
-stems-split -m models/uvr_deecho_normal-32M-v1.0-F32.gguf -i vocal.wav -o dry/ --stems no_echo
-stems-split -m models/bs_roformer_dereverb_room-29M-v1.0-F32.gguf -i vocal.wav -o dry/ --stems noreverb
+stemlab -m models/htdemucs-42M-v1.0-F32.gguf -i song.wav -o stems/                     # 4 stems
+stemlab -m models/htdemucs-42M-v1.0-F32.gguf -i loop.wav -o stems/ --two-stems drums   # drums + no_drums
+stemlab -m models/htdemucs_6s-27M-v1.0-F32.gguf -i song.wav -o stems/ --stems guitar,piano
+stemlab -m models/mel_band_roformer_kim-0.2B-v1.0-F32.gguf -i song.wav -o stems/       # vocals + instrumental
+stemlab -m models/uvr_denoise_lite-4M-v1.0-F32.gguf -i recording.wav -o clean/ --stems denoised
+stemlab -m models/uvr_denoise-32M-v1.0-F32.gguf -i recording.wav -o clean/ --stems denoised
+stemlab -m models/uvr_deecho_normal-32M-v1.0-F32.gguf -i vocal.wav -o dry/ --stems no_echo
+stemlab -m models/bs_roformer_dereverb_room-29M-v1.0-F32.gguf -i vocal.wav -o dry/ --stems noreverb
 ```
 
 Any WAV works: 16/24/32-bit or float, any sample rate (band-limited resample to 44.1 kHz),
@@ -184,12 +219,12 @@ libstems next to libsa3 without their ggml copies colliding. The release package
 ggml and its backends as DLLs beside `stems.dll`, which loads its backends from its own folder;
 see [docs/RUNTIME_RELEASE.md](docs/RUNTIME_RELEASE.md) for loading it from a plugin.
 `tools/stems-libtest.c` is a complete example in plain C. Its output is byte-identical to
-`stems-split --float32`.
+`stemlab --float32`.
 
 ## How it's put together
 
 - `src/separator.h` is the interface every model architecture implements. `load_separator()` reads
-  `general.architecture` from the GGUF and builds the matching one, so libstems, `stems-split` and
+  `general.architecture` from the GGUF and builds the matching one, so libstems, `stemlab` and
   `stems-server` never name a model class.
 - `src/roformer.cpp` covers Mel-Band and BS-RoFormer in one class: band split, `depth` x (time
   transformer, freq transformer) with rotary attention, and a mask MLP per band, as one ggml graph
@@ -209,6 +244,9 @@ see [docs/RUNTIME_RELEASE.md](docs/RUNTIME_RELEASE.md) for loading it from a plu
   conversion time only. `tools/dump_refs.py` and `stems-parity` are the parity harness.
 
 ## Authors
+
+[Aiwist](https://github.com/Aiwist) maintains StemLab.cpp. The original project history
+and [MIT license](LICENSE) are included.
 
 stems.cpp was written by [tinycrops](https://github.com/tinycrops), who did the port, the parity work
 and the C ABI. It is maintained by betweentwomidnights alongside sa3.cpp, audiocraft.cpp and yuey.cpp

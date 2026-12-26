@@ -54,7 +54,7 @@ jobs:
           if ($env:TAG) {
             $version = $env:TAG
           } else {
-            $match = Select-String -Path CMakeLists.txt -Pattern 'project\(stems_cpp VERSION (\d+\.\d+\.\d+)'
+            $match = Select-String -Path CMakeLists.txt -Pattern 'project\(stemlab_cpp VERSION (\d+\.\d+\.\d+)'
             if (-not $match) { throw "no project(VERSION) in CMakeLists.txt" }
             $version = "v" + $match.Matches[0].Groups[1].Value
           }
@@ -161,7 +161,7 @@ jobs:
           if [ -n "$TAG" ]; then
             version="$TAG"
           else
-            version="v$(sed -nE 's/^project\(stems_cpp VERSION ([0-9]+\.[0-9]+\.[0-9]+).*/\1/p' CMakeLists.txt)"
+            version="v$(sed -nE 's/^project\(stemlab_cpp VERSION ([0-9]+\.[0-9]+\.[0-9]+).*/\1/p' CMakeLists.txt)"
             [ "$version" != v ] || { echo "no project(VERSION) in CMakeLists.txt"; exit 1; }
           fi
           echo "VERSION=$version" >> "$GITHUB_ENV"

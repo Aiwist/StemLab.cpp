@@ -161,7 +161,7 @@ STAGE="$BUILD_PATH/package/macos"
 rm -rf "$BUILD_PATH/package"
 mkdir -p "$STAGE"
 
-for f in libstems.dylib stems-server stems-split; do
+for f in libstems.dylib stems-server stemlab stems-split; do
   lipo -create "$ARM/$f" "$X86/$f" -output "$STAGE/$f"
 done
 cp LICENSE "$STAGE/"
@@ -172,7 +172,7 @@ cp docs/THIRD_PARTY_NOTICES.md "$STAGE/THIRD_PARTY_NOTICES.md"
 cp ggml/LICENSE "$STAGE/LICENSE-ggml.txt"
 cp vendor/cpp-httplib/LICENSE "$STAGE/LICENSE-cpp-httplib.txt"
 cp vendor/yyjson/LICENSE "$STAGE/LICENSE-yyjson.txt"
-chmod 755 "$STAGE/stems-server" "$STAGE/stems-split" "$STAGE/models.sh"
+chmod 755 "$STAGE/stemlab" "$STAGE/stems-server" "$STAGE/stems-split" "$STAGE/models.sh"
 
 DIRTY=false
 if [ -n "$(git status --porcelain --untracked-files=no)" ]; then DIRTY=true; fi
@@ -198,12 +198,12 @@ EOF
 for a in arm64 x86_64; do
   exports="$(nm -gU -arch "$a" "$STAGE/libstems.dylib" | awk '{print $NF}')"
   [ "$exports" = "_stems_get_api" ] || fail "libstems.dylib ($a) exports more than _stems_get_api: $exports"
-  for f in libstems.dylib stems-server stems-split; do
+  for f in libstems.dylib stems-server stemlab stems-split; do
     deps="$(otool -arch "$a" -L "$STAGE/$f" | tail -n +2 | awk '{print $1}' | grep -v -e '^/usr/lib/' -e '^/System/Library/' -e '^@rpath/libstems.dylib$' || true)"
     [ -z "$deps" ] || fail "$f ($a) links outside the system: $deps"
   done
 done
-for f in libstems.dylib stems-server stems-split; do
+for f in libstems.dylib stems-server stemlab stems-split; do
   archs="$(lipo -archs "$STAGE/$f" | tr ' ' '\n' | sort | tr '\n' ' ')"
   [ "$archs" = "arm64 x86_64 " ] || fail "$f is not arm64 + x86_64: $archs"
 done
@@ -218,7 +218,7 @@ otool -arch arm64 -L "$STAGE/libstems.dylib" | grep -q Metal.framework || fail "
 # for notarization.
 
 if [ "$SIGN" = 1 ]; then
-  for f in libstems.dylib stems-server stems-split; do
+  for f in libstems.dylib stems-server stemlab stems-split; do
     codesign --force --options runtime --timestamp --sign "$STEMS_SIGN_IDENTITY" "$STAGE/$f"
     codesign --verify --strict --verbose=2 "$STAGE/$f"
   done

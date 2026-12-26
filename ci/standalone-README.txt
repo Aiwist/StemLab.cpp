@@ -1,7 +1,7 @@
-stems.cpp standalone Windows package
+StemLab.cpp standalone Windows package
 ====================================
 
-This folder contains stems-server.exe, stems-split.exe, stems.dll (the C ABI
+This folder contains stemlab.exe, stems-server.exe, stems-split.exe, stems.dll (the C ABI
 library, with libstems_v1.h), the CPU backend variants, the CUDA and Vulkan
 backends, and the CUDA runtime. Model weights are downloaded separately.
 BUILD-INFO.json records the source commit and toolchain used to build it.
@@ -17,7 +17,7 @@ BUILD-INFO.json records the source commit and toolchain used to build it.
 
 2. Separate a song from the command line:
 
-     stems-split.exe --model models\htdemucs-42M-v1.0-F32.gguf --input song.wav --out stems
+     stemlab.exe --model models\htdemucs-42M-v1.0-F32.gguf --input song.wav --out stems
 
    or run the HTTP service and send it base64 WAVs:
 

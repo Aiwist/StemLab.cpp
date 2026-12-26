@@ -378,6 +378,7 @@ function Stage([string]$name, [string[]]$patterns, [string]$from) {
 
 $coreDir = Stage "core" @(
     "stems-server.exe",
+    "stemlab.exe",
     "stems-split.exe",
     "stems.dll",
     "stems-ggml.dll",
